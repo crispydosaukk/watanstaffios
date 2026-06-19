@@ -1,0 +1,7 @@
+{
+  "name": "WatanStaff",
+  "displayName": "WatanStaff",
+  "ios": {
+    "bundleIdentifier": "com.watanstaff.app"
+  }
+}
