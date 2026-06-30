@@ -77,8 +77,13 @@ const NotificationScreen = ({ navigation }: any) => {
 
       // Sort in JS
       list.sort((a, b) => {
-        const timeA = a.sent_at?.toDate ? a.sent_at.toDate().getTime() : 0;
-        const timeB = b.sent_at?.toDate ? b.sent_at.toDate().getTime() : 0;
+        const getTimestamp = (item: any) => {
+          if (item.sent_at) return item.sent_at?.toDate ? item.sent_at.toDate().getTime() : new Date(item.sent_at).getTime();
+          if (item.scheduled_for) return item.scheduled_for?.toDate ? item.scheduled_for.toDate().getTime() : new Date(item.scheduled_for).getTime();
+          return 0;
+        };
+        const timeA = getTimestamp(a);
+        const timeB = getTimestamp(b);
         return timeB - timeA;
       });
 
@@ -176,7 +181,7 @@ const NotificationScreen = ({ navigation }: any) => {
               {item.title}
             </Text>
             <Text style={styles.timeText}>
-              {item.sent_at?.toDate ? item.sent_at.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
+              {(item.sent_at || item.scheduled_for)?.toDate ? (item.sent_at || item.scheduled_for).toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (item.sent_at || item.scheduled_for) ? new Date(item.sent_at || item.scheduled_for).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
             </Text>
           </View>
           <TouchableOpacity 
@@ -193,7 +198,7 @@ const NotificationScreen = ({ navigation }: any) => {
         <View style={styles.dateWrapper}>
           <Clock size={10} color="#94A3B8" style={{ marginRight: 4 }} />
           <Text style={styles.dateText}>
-            {item.sent_at?.toDate ? item.sent_at.toDate().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : ''}
+            {(item.sent_at || item.scheduled_for)?.toDate ? (item.sent_at || item.scheduled_for).toDate().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : (item.sent_at || item.scheduled_for) ? new Date(item.sent_at || item.scheduled_for).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : ''}
           </Text>
         </View>
         

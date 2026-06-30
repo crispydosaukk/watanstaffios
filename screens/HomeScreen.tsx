@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Bell, AlertTriangle, ChevronRight } from 'lucide-react-native';
+import notifee, { AndroidImportance, AndroidVisibility, TriggerType } from '@notifee/react-native';
 import Animated from 'react-native-reanimated';
 import {
   useAnimatedStyle,
@@ -327,9 +328,8 @@ const HomeScreen = ({ navigation, route }: any) => {
       
       // Show native OS notification instead of custom in-app banner
       try {
-        const { default: notifee, AndroidImportance, AndroidVisibility } = await import('@notifee/react-native');
-        
         await notifee.displayNotification({
+          id: notif.id,
           title: notif.title || 'New Notification',
           body: notif.body || 'You have a new message',
           android: {
@@ -340,9 +340,43 @@ const HomeScreen = ({ navigation, route }: any) => {
               id: 'default',
             },
           },
+          ios: {
+            sound: 'default',
+          },
         });
       } catch (err) {
         console.error("Error displaying native notification:", err);
+      }
+    };
+
+    // Helper to schedule future notifications locally
+    const scheduleFutureBanner = async (notif: any, timestamp: number) => {
+      try {
+        await notifee.createTriggerNotification(
+          {
+            id: notif.id,
+            title: notif.title || 'Scheduled Notification',
+            body: notif.body || 'You have a new message',
+            android: {
+              channelId: 'high_importance_channel',
+              importance: AndroidImportance.HIGH,
+              visibility: AndroidVisibility.PUBLIC,
+              pressAction: {
+                id: 'default',
+              },
+            },
+            ios: {
+              sound: 'default',
+            },
+          },
+          {
+            type: TriggerType.TIMESTAMP,
+            timestamp: timestamp,
+          }
+        );
+        console.log(`[Notification] Scheduled local notification for ${new Date(timestamp).toLocaleString()}`);
+      } catch (err) {
+        console.error("Error scheduling local notification:", err);
       }
     };
 
@@ -370,11 +404,15 @@ const HomeScreen = ({ navigation, route }: any) => {
           // Only trigger banner for scheduled notifications. 
           // 'pending' (immediate) notifications are handled instantly by Firebase FCM in NotificationService.js
           if (latest.status === 'scheduled') {
-            const isPast = latest.scheduled_for ? (latest.scheduled_for.toDate ? latest.scheduled_for.toDate().getTime() : new Date(latest.scheduled_for).getTime()) <= Date.now() : true;
+            const scheduledTime = latest.scheduled_for ? (latest.scheduled_for.toDate ? latest.scheduled_for.toDate().getTime() : new Date(latest.scheduled_for).getTime()) : Date.now();
+            const isPast = scheduledTime <= Date.now();
             if (isPast) {
               triggerBanner(latest);
               updateDoc(doc(db, "notifications", latest.id), { status: 'seen' })
                 .catch(err => console.error("Error updating scheduled status:", err));
+            } else {
+              // Schedule for the future locally so it works in background too
+              scheduleFutureBanner(latest, scheduledTime);
             }
           }
         }
