@@ -78,8 +78,16 @@ const NotificationScreen = ({ navigation }: any) => {
       // Sort in JS
       list.sort((a, b) => {
         const getTimestamp = (item: any) => {
-          if (item.sent_at) return item.sent_at?.toDate ? item.sent_at.toDate().getTime() : new Date(item.sent_at).getTime();
-          if (item.scheduled_for) return item.scheduled_for?.toDate ? item.scheduled_for.toDate().getTime() : new Date(item.scheduled_for).getTime();
+          try {
+            if (item.sent_at) {
+              return item.sent_at?.toDate ? item.sent_at.toDate().getTime() : new Date(item.sent_at).getTime() || 0;
+            }
+            if (item.scheduled_for) {
+              return item.scheduled_for?.toDate ? item.scheduled_for.toDate().getTime() : new Date(item.scheduled_for).getTime() || 0;
+            }
+          } catch (e) {
+            return 0;
+          }
           return 0;
         };
         const timeA = getTimestamp(a);
