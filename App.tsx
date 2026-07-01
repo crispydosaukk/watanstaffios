@@ -17,7 +17,6 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { 
   requestUserPermission, 
   setupNotificationListeners,
-  setupBackgroundMessageHandler,
   setupNotifeeListeners,
 } from './lib/NotificationService';
 
@@ -49,8 +48,7 @@ function App() {
         // 2. Setup all notification listeners
         unsubscribeListeners = setupNotificationListeners();
 
-        // 3. Setup background message handler (critical for closed app notifications)
-        setupBackgroundMessageHandler();
+        // 3. (Background message handlers moved to index.js)
 
         // 4. Setup Notifee event listeners
         unsubscribeNotifee = setupNotifeeListeners();
